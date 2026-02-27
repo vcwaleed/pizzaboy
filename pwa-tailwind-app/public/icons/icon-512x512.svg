@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Pizzboy icon">
+  <rect width="512" height="512" rx="116" fill="#ee2b2b"/>
+  <circle cx="256" cy="256" r="154" fill="#ffffff" opacity="0.14"/>
+  <path d="M150 164L362 223L258 376L150 164Z" fill="#ffffff"/>
+  <circle cx="240" cy="238" r="16" fill="#ee2b2b"/>
+  <circle cx="287" cy="258" r="14" fill="#ee2b2b"/>
+  <circle cx="259" cy="292" r="14" fill="#ee2b2b"/>
+  <path d="M150 164L362 223" stroke="#ee2b2b" stroke-width="20" stroke-linecap="round"/>
+</svg>
