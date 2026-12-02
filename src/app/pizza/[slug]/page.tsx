@@ -1,22 +1,14 @@
 import { notFound } from "next/navigation";
-import { getProductBySlug } from "@/components/home/home-data";
+import { getProductBySlug } from "@/lib/menu";
 import { PizzaDetailView } from "@/components/pizza-detail/pizza-detail-view";
 
-type PizzaDetailPageProps = {
+export default async function PizzaDetailPage({
+  params,
+}: {
   params: Promise<{ slug: string }>;
-};
-
-export default async function PizzaDetailPage({ params }: PizzaDetailPageProps) {
+}) {
   const { slug } = await params;
   const product = getProductBySlug(slug);
-
-  if (!product) {
-    notFound();
-  }
-
-  return (
-    <div className="flex min-h-[100dvh] justify-center bg-[#f8f6f6]">
-      <PizzaDetailView product={product} />
-    </div>
-  );
+  if (!product) notFound();
+  return <PizzaDetailView product={product} />;
 }

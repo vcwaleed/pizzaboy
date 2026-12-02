@@ -6,8 +6,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f8f6f6",
-  "theme_color": "#ee2b2b",
+  "background_color": "#faf6f0",
+  "theme_color": "#c1271b",
   "icons": [
     {
       "src": "/icons/icon-192x192.svg",
@@ -21,5 +21,6 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "description": "Wood-fired pizza in DHA, Lahore \u2014 order in minutes."
 }

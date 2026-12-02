@@ -1,204 +1,279 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCart } from "@/components/cart/cart-provider";
+import { useCart, cartItemId } from "@/components/cart/cart-provider";
+import { useAuth } from "@/components/providers/auth-provider";
+import { useToast } from "@/components/providers/toast-provider";
 import { MaterialIcon } from "@/components/ui/material-icon";
-import type { Product } from "@/components/home/home-data";
+import { QuantityStepper } from "@/components/ui/quantity-stepper";
+import { VegDot } from "@/components/ui/veg-dot";
+import { ProductCard } from "@/components/menu/product-card";
+import {
+  crusts,
+  formatPKR,
+  products,
+  sizes,
+  toppings,
+  unitPriceFor,
+  type CrustId,
+  type Product,
+  type SizeId,
+} from "@/lib/menu";
 
-type PizzaDetailViewProps = {
-  product: Product;
-};
-
-const sizePrices = {
-  S: 0,
-  M: 2,
-  L: 4,
-} as const;
-
-const toppings = [
-  { id: "extra-cheese", name: "Extra Cheese", price: 1.5 },
-  { id: "mushrooms", name: "Mushrooms", price: 0.75 },
-  { id: "jalapenos", name: "Jalapenos", price: 0.5 },
-] as const;
-
-type SizeKey = keyof typeof sizePrices;
-
-export function PizzaDetailView({ product }: PizzaDetailViewProps) {
+export function PizzaDetailView({ product }: { product: Product }) {
   const router = useRouter();
   const { addItem } = useCart();
-  const [selectedSize, setSelectedSize] = useState<SizeKey>("S");
-  const [selectedToppings, setSelectedToppings] = useState<string[]>(["mushrooms"]);
-  const [selectedCrust, setSelectedCrust] = useState("Classic Hand-Tossed");
+  const { isFavorite, toggleFavorite } = useAuth();
+  const { toast } = useToast();
 
-  const crustExtra = selectedCrust.includes("+ $2.00") ? 2 : 0;
+  const isSide = product.category === "sides";
+  const [size, setSize] = useState<SizeId>("M");
+  const [crust, setCrust] = useState<CrustId>("classic");
+  const [selectedToppings, setSelectedToppings] = useState<string[]>([]);
+  const [quantity, setQuantity] = useState(1);
 
-  const totalPrice = useMemo(() => {
-    const toppingsCost = toppings
-      .filter((topping) => selectedToppings.includes(topping.id))
-      .reduce((sum, topping) => sum + topping.price, 0);
-    return product.basePrice + sizePrices[selectedSize] + crustExtra + toppingsCost;
-  }, [product.basePrice, selectedSize, selectedToppings, crustExtra]);
+  const unitPrice = useMemo(
+    () => unitPriceFor(product, size, crust, selectedToppings),
+    [product, size, crust, selectedToppings],
+  );
+  const total = unitPrice * quantity;
+  const favorite = isFavorite(product.slug);
 
-  const handleAddToCart = () => {
-    const sortedToppings = [...selectedToppings].sort();
-    const itemId = `${product.slug}|${selectedSize}|${selectedCrust}|${sortedToppings.join(",")}`;
+  const pairsWell = products
+    .filter((p) => p.slug !== product.slug && (isSide ? p.category !== "sides" : p.category === "sides"))
+    .slice(0, 3);
 
+  const toggleTopping = (id: string) =>
+    setSelectedToppings((prev) => (prev.includes(id) ? prev.filter((t) => t !== id) : [...prev, id]));
+
+  const handleAdd = (goToCart: boolean) => {
     addItem({
-      id: itemId,
+      id: cartItemId(product.slug, isSide ? null : size, isSide ? null : crust, selectedToppings),
       slug: product.slug,
       name: product.name,
       image: product.image,
-      unitPrice: totalPrice,
-      size: selectedSize,
-      crust: selectedCrust,
-      toppings: sortedToppings,
+      unitPrice,
+      size: isSide ? null : size,
+      crust: isSide ? null : crust,
+      toppings: [...selectedToppings].sort(),
+      quantity,
     });
-
-    router.push("/cart");
+    if (goToCart) {
+      router.push("/cart");
+    } else {
+      toast({
+        title: `${quantity} × ${product.name} added`,
+        message: formatPKR(total),
+        actionLabel: "View cart",
+        actionHref: "/cart",
+      });
+    }
   };
 
   return (
-    <div className="mx-auto min-h-[100dvh] w-full max-w-[390px] bg-[#f8f6f6] pb-32 text-slate-900">
-      <header className="sticky top-0 z-50 flex items-center justify-between border-b border-[#ee2b2b]/10 bg-[#f8f6f6]/90 px-4 py-3 backdrop-blur-md">
-        <Link
-          href="/"
-          aria-label="Go back"
-          className="flex size-10 items-center justify-center rounded-full bg-white text-slate-900 shadow-sm"
-        >
-          <MaterialIcon name="arrow_back" />
-        </Link>
-        <h2 className="text-lg font-bold tracking-tight">Pizzboy</h2>
-        <button
-          type="button"
-          aria-label="Favorite"
-          className="flex size-10 items-center justify-center rounded-full bg-white text-[#ee2b2b] shadow-sm"
-        >
-          <MaterialIcon name="favorite" className="fill-current" />
-        </button>
-      </header>
+    <div className="animate-fade-up mx-auto w-full max-w-6xl px-4 pb-36 pt-4 md:px-6 md:pb-16 md:pt-8">
+      <nav className="mb-4 flex items-center gap-2 text-sm text-muted" aria-label="Breadcrumb">
+        <Link href="/" className="hover:text-brand">Home</Link>
+        <MaterialIcon name="chevron_right" className="text-base" />
+        <Link href="/menu" className="hover:text-brand">Menu</Link>
+        <MaterialIcon name="chevron_right" className="text-base" />
+        <span className="font-semibold text-ink">{product.name}</span>
+      </nav>
 
-      <main>
-        <div className="px-4 py-3">
-          <div className="relative aspect-square w-full overflow-hidden rounded-[2rem] bg-slate-200 shadow-xl">
-            <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
-          </div>
-        </div>
-
-        <section className="px-4 pt-3">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h1 className="text-5xl font-extrabold tracking-tight">{product.name}</h1>
-              <div className="mt-2 flex items-center gap-1">
-                <MaterialIcon name="star" className="fill-current text-sm text-[#ee2b2b]" />
-                <span className="font-bold">{product.rating}</span>
-                <span className="text-sm text-slate-500">({product.reviews})</span>
-              </div>
-            </div>
-            {product.badge ? (
-              <div className="rounded-full bg-[#ee2b2b]/10 px-3 py-1">
-                <span className="text-sm font-bold text-[#ee2b2b]">{product.badge}</span>
-              </div>
-            ) : null}
-          </div>
-          <p className="mt-4 leading-relaxed text-slate-600">{product.longDescription}</p>
-        </section>
-
-        <hr className="mx-4 my-6 border-slate-200" />
-
-        <section className="space-y-7 px-4">
-          <div>
-            <h3 className="mb-4 text-3xl font-bold">Select Size</h3>
-            <div className="flex gap-3">
-              {(["S", "M", "L"] as SizeKey[]).map((size) => (
-                <button
-                  key={size}
-                  type="button"
-                  onClick={() => setSelectedSize(size)}
-                  className={`flex-1 rounded-full border-2 px-4 py-3 font-bold transition-all ${
-                    selectedSize === size
-                      ? "border-[#ee2b2b] bg-[#ee2b2b] text-white"
-                      : "border-slate-200 text-slate-500 hover:border-[#ee2b2b]"
-                  }`}
-                >
-                  {size}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <h3 className="mb-4 text-3xl font-bold">Crust Selection</h3>
-            <div className="relative">
-              <select
-                value={selectedCrust}
-                onChange={(event) => setSelectedCrust(event.target.value)}
-                className="w-full appearance-none rounded-xl border-2 border-slate-200 bg-white px-4 py-4"
-              >
-                <option>Classic Hand-Tossed</option>
-                <option>Thin & Crispy</option>
-                <option>Stuffed Crust (+ $2.00)</option>
-                <option>Gluten-Free</option>
-              </select>
-              <div className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-slate-400">
-                <MaterialIcon name="expand_more" />
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <h3 className="mb-4 text-3xl font-bold">Extra Toppings</h3>
-            <div className="space-y-3">
-              {toppings.map((topping) => {
-                const checked = selectedToppings.includes(topping.id);
-                return (
-                  <label
-                    key={topping.id}
-                    className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-100 bg-white p-4 shadow-sm"
-                  >
-                    <div className="flex items-center gap-3">
-                      <MaterialIcon name="add_circle" className="text-slate-400" />
-                      <span className="font-medium">{topping.name}</span>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <span className="text-sm font-semibold text-slate-500">+${topping.price.toFixed(2)}</span>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() =>
-                          setSelectedToppings((prev) =>
-                            checked ? prev.filter((item) => item !== topping.id) : [...prev, topping.id],
-                          )
-                        }
-                        className="h-5 w-5 rounded border-slate-300 text-[#ee2b2b]"
-                      />
-                    </div>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer className="fixed bottom-0 left-1/2 z-50 w-full max-w-[390px] -translate-x-1/2 border-t border-slate-200 bg-white p-4">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex flex-col">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Price</span>
-            <span className="text-4xl font-black">${totalPrice.toFixed(2)}</span>
-          </div>
+      <div className="grid gap-6 md:grid-cols-2 md:gap-10">
+        <div className="relative aspect-[4/3] overflow-hidden rounded-[2rem] bg-cream shadow-card md:sticky md:top-24 md:aspect-square">
+          <Image
+            src={product.image}
+            alt={product.name}
+            fill
+            priority
+            sizes="(max-width: 768px) 100vw, 50vw"
+            className="object-cover"
+          />
+          {product.badge ? (
+            <span className="absolute left-4 top-4 rounded-full bg-charcoal px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-paper">
+              {product.badge}
+            </span>
+          ) : null}
           <button
             type="button"
-            onClick={handleAddToCart}
-            className="flex flex-1 items-center justify-center gap-3 rounded-xl bg-[#ee2b2b] py-4 text-lg font-bold text-white shadow-lg shadow-[#ee2b2b]/30"
+            onClick={() => toggleFavorite(product.slug)}
+            aria-label={favorite ? "Remove from favourites" : "Save to favourites"}
+            aria-pressed={favorite}
+            className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 shadow-card transition hover:scale-105 active:scale-95"
           >
-            <MaterialIcon name="shopping_bag" />
-            Add to Cart
+            <MaterialIcon name="favorite" fill={favorite} className={`text-xl ${favorite ? "text-brand" : "text-ink-soft"}`} />
           </button>
         </div>
-      </footer>
+
+        <div>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="font-display text-4xl font-bold tracking-tight">{product.name}</h1>
+            <VegDot veg={product.veg} />
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+            <span className="flex items-center gap-1 font-bold">
+              <MaterialIcon name="star" fill className="text-base text-amber-brand" />
+              {product.rating.toFixed(1)}
+            </span>
+            <span className="text-muted">{product.reviews} reviews</span>
+            <span className="text-muted">·</span>
+            <span className="text-muted">{product.kcal} kcal</span>
+            <span className="text-muted">·</span>
+            <span className="text-muted">{product.serves}</span>
+            {product.spicy ? (
+              <span className="flex items-center gap-1 font-semibold text-brand">
+                <MaterialIcon name="local_fire_department" className="text-base" fill />
+                Spicy
+              </span>
+            ) : null}
+          </div>
+          <p className="mt-3 leading-relaxed text-ink-soft">{product.longDescription}</p>
+
+          {!isSide ? (
+            <>
+              <fieldset className="mt-7">
+                <legend className="font-display text-lg font-semibold">Size</legend>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  {sizes.map((option) => {
+                    const active = size === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setSize(option.id)}
+                        aria-pressed={active}
+                        className={`rounded-2xl border-2 px-3 py-3 text-left transition active:scale-[0.98] ${
+                          active ? "border-brand bg-brand-soft" : "border-line bg-white hover:border-ink/30"
+                        }`}
+                      >
+                        <span className="block text-sm font-bold">
+                          {option.label} · {option.inches}
+                        </span>
+                        <span className="mt-0.5 block text-xs text-muted">
+                          {option.delta === 0 ? formatPKR(product.basePrice) : `+${formatPKR(option.delta)}`}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset className="mt-6">
+                <legend className="font-display text-lg font-semibold">Crust</legend>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  {crusts.map((option) => {
+                    const active = crust === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setCrust(option.id)}
+                        aria-pressed={active}
+                        className={`flex items-center justify-between rounded-2xl border-2 px-4 py-3 text-left transition active:scale-[0.99] ${
+                          active ? "border-brand bg-brand-soft" : "border-line bg-white hover:border-ink/30"
+                        }`}
+                      >
+                        <span>
+                          <span className="block text-sm font-bold">{option.label}</span>
+                          <span className="block text-xs text-muted">{option.note}</span>
+                        </span>
+                        <span className="text-sm font-semibold text-ink-soft">
+                          {option.delta === 0 ? "Included" : `+${formatPKR(option.delta)}`}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+
+              <fieldset className="mt-6">
+                <legend className="font-display text-lg font-semibold">Extra toppings</legend>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {toppings.map((topping) => {
+                    const active = selectedToppings.includes(topping.id);
+                    return (
+                      <button
+                        key={topping.id}
+                        type="button"
+                        onClick={() => toggleTopping(topping.id)}
+                        aria-pressed={active}
+                        className={`flex items-center gap-1.5 rounded-full border px-3.5 py-2 text-sm font-semibold transition active:scale-[0.97] ${
+                          active
+                            ? "border-ink bg-ink text-paper"
+                            : "border-line bg-white text-ink-soft hover:border-ink/30"
+                        }`}
+                      >
+                        <MaterialIcon name={active ? "check" : "add"} className="text-base" />
+                        {topping.label}
+                        <span className={active ? "text-paper/70" : "text-muted"}>
+                          +{formatPKR(topping.price)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            </>
+          ) : null}
+
+          <div className="mt-7 hidden items-center gap-3 md:flex">
+            <QuantityStepper
+              value={quantity}
+              label={product.name}
+              onIncrement={() => setQuantity((q) => Math.min(q + 1, 20))}
+              onDecrement={() => setQuantity((q) => Math.max(q - 1, 1))}
+            />
+            <button
+              type="button"
+              onClick={() => handleAdd(false)}
+              className="flex-1 whitespace-nowrap rounded-full border-2 border-ink px-6 py-3.5 text-sm font-bold transition hover:bg-ink hover:text-paper active:scale-[0.98]"
+            >
+              Add to cart · {formatPKR(total)}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleAdd(true)}
+              className="flex-1 rounded-full bg-brand px-6 py-3.5 text-sm font-bold text-white shadow-card transition hover:bg-brand-dark active:scale-[0.98]"
+            >
+              Order now
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {pairsWell.length > 0 ? (
+        <section className="mt-14" aria-label="Pairs well with">
+          <h2 className="font-display text-2xl font-bold tracking-tight">Pairs well with</h2>
+          <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+            {pairsWell.map((item) => (
+              <ProductCard key={item.slug} product={item} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden">
+        <div className="flex items-center gap-3 px-4 py-3">
+          <QuantityStepper
+            value={quantity}
+            label={product.name}
+            onIncrement={() => setQuantity((q) => Math.min(q + 1, 20))}
+            onDecrement={() => setQuantity((q) => Math.max(q - 1, 1))}
+          />
+          <button
+            type="button"
+            onClick={() => handleAdd(true)}
+            className="flex flex-1 items-center justify-center gap-2 rounded-full bg-brand py-3.5 text-sm font-bold text-white shadow-card transition active:scale-[0.98]"
+          >
+            <MaterialIcon name="shopping_bag" className="text-lg" />
+            Add · {formatPKR(total)}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

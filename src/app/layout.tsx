@@ -1,22 +1,44 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import { Fraunces, Inter } from "next/font/google";
 import { CartProvider } from "@/components/cart/cart-provider";
 import { OrdersProvider } from "@/components/orders/order-provider";
+import { AuthProvider } from "@/components/providers/auth-provider";
+import { ToastProvider } from "@/components/providers/toast-provider";
+import { Header } from "@/components/layout/header";
+import { BottomNav } from "@/components/layout/bottom-nav";
+import { Footer } from "@/components/layout/footer";
 import "./globals.css";
 
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-fraunces",
+  display: "swap",
+});
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "Pizzboy - Fresh & Hot Pizza",
-  description: "Discover fresh pizza deals, categories and popular picks near you.",
+  title: "Pizzboy — Wood-Fired Pizza, DHA Lahore",
+  description:
+    "Wood-fired pizza made fresh in DHA, Lahore. Browse the menu, customise your pizza and get it hot at your door in about 35 minutes.",
   manifest: "/manifest.json",
   applicationName: "Pizzboy",
-  themeColor: "#ee2b2b",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
     title: "Pizzboy",
   },
-  formatDetection: {
-    telephone: false,
-  },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#c1271b",
 };
 
 export default function RootLayout({
@@ -25,26 +47,20 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="manifest" href="/manifest.json" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-        />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&display=swap"
-        />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
-        />
-      </head>
-      <body className="min-h-screen bg-[#f8f6f6] text-slate-900 antialiased [color-scheme:light] [font-family:'Plus_Jakarta_Sans',sans-serif]">
-        <OrdersProvider>
-          <CartProvider>{children}</CartProvider>
-        </OrdersProvider>
+    <html lang="en" className={`${fraunces.variable} ${inter.variable}`}>
+      <body className="min-h-screen bg-paper font-sans text-ink antialiased [color-scheme:light]">
+        <AuthProvider>
+          <OrdersProvider>
+            <CartProvider>
+              <ToastProvider>
+                <Header />
+                <main className="pb-24 md:pb-0">{children}</main>
+                <Footer />
+                <BottomNav />
+              </ToastProvider>
+            </CartProvider>
+          </OrdersProvider>
+        </AuthProvider>
       </body>
     </html>
   );
