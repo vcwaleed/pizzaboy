@@ -1,36 +1,50 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pizzboy
 
-## Getting Started
+Wood-fired pizza ordering web app for a pizzeria in DHA, Lahore. Built with
+Next.js 16, React 19, TypeScript and Tailwind CSS 4, with PWA support.
 
-First, run the development server:
+## What it does
+
+- **Menu** — 11 items with search, category filters (Veg, Chicken, Beef,
+  Cheese, Spicy, Sides) and sorting. Prices in PKR.
+- **Pizza builder** — size (9"/12"/14"), crust and extra toppings with a
+  live price, quantity stepper, favourites, and "pairs well with" sides.
+- **Cart** — customisation summary per item, quantity editing, working
+  promo codes (WELCOME50, FREESHIP, BOGO) and a free-delivery progress bar
+  (free over Rs 2,500).
+- **Checkout** — contact + delivery details with validation, cash on
+  delivery or card, full bill breakdown (discount, delivery, 5% GST).
+- **Orders** — order confirmation, live tracking timeline
+  (Placed → Preparing → On the way → Delivered) and one-tap reorder.
+- **Accounts** — demo login/sign-up stored on the device, saved delivery
+  details and a favourites list.
+- **Offers** — promo codes that actually apply to the cart.
+
+State (cart, orders, account, favourites) is kept in `localStorage`, so the
+app works fully as a front-end demo without a backend.
+
+## Run locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `npm run dev` — development server
+- `npm run build` — production build
+- `npm run start` — serve the production build
+- `npm run lint` — ESLint
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/
+  app/            Routes: /, /menu, /pizza/[slug], /cart, /checkout,
+                  /orders, /orders/[id], /offers, /profile, /login
+  components/     UI grouped by feature (cart, checkout, menu, orders…)
+  lib/menu.ts     Menu data, prices, promos and pricing rules
+```
